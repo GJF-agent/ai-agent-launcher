@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Hub | 智能体中心</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --card-bg: rgba(255,255,255,0.03);
+            --card-border: rgba(255,255,255,0.08);
+            --text: #ffffff;
+            --text-dim: rgba(255,255,255,0.5);
+            --accent: #6366f1;
+        }
+        
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            font-family: 'Inter', -apple-system, sans-serif;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        
+        /* 背景粒子 */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+        
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 30px;
+        }
+        
+        /* 头部 */
+        .header {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+        
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .logo-text {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, rgba(255,255,255,0.7));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header h1 {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.6) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header p {
+            font-size: 18px;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* Agent 网格 */
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        
+        @media (max-width: 900px) {
+            .agents-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 600px) {
+            .agents-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 32px; }
+        }
+        
+        /* Agent 卡片 */
+        .agent-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 32px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, var(--agent-color) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .agent-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255,255,255,0.15);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        
+        .agent-card:hover::before {
+            opacity: 0.15;
+        }
+        
+        .agent-card > * {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* 头像 */
+        .agent-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--agent-color), var(--agent-color-dark));
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        
+        .agent-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .agent-provider {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--agent-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        
+        .agent-desc {
+            font-size: 14px;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        /* 标签 */
+        .agent-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        
+        .tag {
+            padding: 4px 10px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 6px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.6);
+        }
+        
+        /* 启动按钮 */
+        .launch-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--agent-color), var(--agent-color-dark));
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .launch-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        
+        .launch-btn:active {
+            transform: scale(0.98);
+        }
+        
+        /* 状态指示 */
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* 底部 */
+        .footer {
+            text-align: center;
+            margin-top: 80px;
+            padding: 30px;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+        
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        .modal {
+            width: 90%;
+            max-width: 500px;
+            background: #1a1a2e;
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+        
+        .modal-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        
+        .modal-desc {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        
+        .modal-btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-btn.primary {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .modal-btn.secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .modal-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <canvas class="bg-canvas" id="bg-canvas"></canvas>
+    
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🤖</div>
+                <span class="logo-text">AI Hub</span>
+            </div>
+            <h1>智能体中心</h1>
+            <p>选择一个 AI Agent 开始对话，每个智能体都有独特的能力和专长</p>
+        </header>
+        
+        <div class="agents-grid" id="agents-grid"></div>
+        
+        <footer class="footer">
+            Powered by <a href="#">MiMo Code</a> · Built with ❤️
+        </footer>
+    </div>
+    
+    <!-- 模态框 -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-icon" id="modal-icon">🤖</div>
+            <div class="modal-title" id="modal-title">Agent 名称</div>
+            <div class="modal-desc" id="modal-desc">描述</div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeModal()">关闭</button>
+                <button class="modal-btn primary" id="modal-launch">启动对话</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ Agent 数据 ============
+        const agents = [
+            {
+                id: 'mimo',
+                name: 'MiMo',
+                provider: 'Xiaomi',
+                icon: '🧠',
+                desc: '小米自研大模型，擅长代码生成、多步推理和工具调用，支持全栈开发任务。',
+                tags: ['代码生成', '推理', '工具调用', '全栈'],
+                color: '#ff6b35',
+                colorDark: '#cc4d1a',
+                command: 'mimo',
+                status: 'online'
+            },
+            {
+                id: 'deepseek',
+                name: 'DeepSeek',
+                provider: 'DeepSeek AI',
+                icon: '🔍',
+                desc: '深度求索大模型，强大的推理能力和代码理解，支持长上下文对话。',
+                tags: ['推理', '代码', '长上下文', '数学'],
+                color: '#00d4ff',
+                colorDark: '#0099cc',
+                command: 'deepseek',
+                status: 'online'
+            },
+            {
+                id: 'claude',
+                name: 'Claude',
+                provider: 'Anthropic',
+                icon: '🟠',
+                desc: 'Anthropic 出品，擅长分析、写作和编程，注重安全和有用性。',
+                tags: ['分析', '写作', '编程', '安全'],
+                color: '#d97706',
+                colorDark: '#b45309',
+                command: 'claude',
+                status: 'online'
+            },
+            {
+                id: 'codex',
+                name: 'Codex',
+                provider: 'OpenAI',
+                icon: '⚡',
+                desc: 'OpenAI 代码智能体，专注于代码生成、调试和软件工程任务。',
+                tags: ['代码', '调试', '软件工程', '自动化'],
+                color: '#10b981',
+                colorDark: '#059669',
+                command: 'codex',
+                status: 'online'
+            },
+            {
+                id: 'hermes',
+                name: 'Hermes',
+                provider: 'WSL Ubuntu',
+                icon: '🔧',
+                desc: '运行在 WSL Ubuntu 环境中的 Agent，擅长 Linux 系统操作和开发。',
+                tags: ['Linux', '系统', 'WSL', '开发'],
+                color: '#8b5cf6',
+                colorDark: '#7c3aed',
+                command: 'wsl -d Ubuntu -- bash -l -c "hermes"',
+                status: 'online'
+            },
+            {
+                id: 'qwen',
+                name: 'Qwen',
+                provider: 'Alibaba',
+                icon: '🌟',
+                desc: '通义千问大模型，多语言支持，擅长中文理解和生成任务。',
+                tags: ['中文', '多语言', '生成', '理解'],
+                color: '#ec4899',
+                colorDark: '#db2777',
+                command: 'qwen',
+                status: 'online'
+            }
+        ];
+        
+        // ============ 渲染卡片 ============
+        const grid = document.getElementById('agents-grid');
+        
+        agents.forEach(agent => {
+            const card = document.createElement('div');
+            card.className = 'agent-card';
+            card.style.setProperty('--agent-color', agent.color);
+            card.style.setProperty('--agent-color-dark', agent.colorDark);
+            card.innerHTML = `
+                <div class="agent-avatar">${agent.icon}</div>
+                <div class="agent-provider">${agent.provider}</div>
+                <div class="agent-name">${agent.name}</div>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    在线
+                </div>
+                <div class="agent-desc">${agent.desc}</div>
+                <div class="agent-tags">
+                    ${agent.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                </div>
+                <button class="launch-btn" onclick="launchAgent('${agent.id}')">
+                    🚀 启动 ${agent.name}
+                </button>
+            `;
+            card.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('launch-btn')) {
+                    showModal(agent);
+                }
+            });
+            grid.appendChild(card);
+        });
+        
+        // ============ 模态框 ============
+        function showModal(agent) {
+            document.getElementById('modal-icon').textContent = agent.icon;
+            document.getElementById('modal-title').textContent = agent.name;
+            document.getElementById('modal-desc').textContent = agent.desc;
+            document.getElementById('modal-launch').onclick = () => launchAgent(agent.id);
+            document.getElementById('modal-overlay').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('show');
+        }
+        
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+        
+        // ============ 启动 Agent ============
+        function launchAgent(id) {
+            const agent = agents.find(a => a.id === id);
+            if (!agent) return;
+            
+            // 这里可以对接实际的启动逻辑
+            // 比如打开新的终端、启动 webchat 等
+            alert(`启动 ${agent.name}\n\n命令: ${agent.command}\n\n（实际部署时会对接真实启动逻辑）`);
+            closeModal();
+        }
+        
+        // ============ 背景粒子 ============
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+        
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+        
+        for (let i = 0; i < 80; i++) {
+            particles.push(new Particle());
+        }
+        
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+    </script>
+</body>
+</html>
